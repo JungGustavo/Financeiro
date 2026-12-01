@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f6b3a">
+  <title>Orçamentos da Fazenda</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232f6b3a'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif'>O</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Mensagens: carregando / Firebase não configurado -->
+  <section class="tela-central" id="tela-aviso">
+    <div class="cartao aviso"><p id="aviso-texto">Carregando…</p></div>
+  </section>
+
+  <!-- Login -->
+  <section class="tela-central" id="tela-login" hidden>
+    <form class="cartao login" id="form-login" autocomplete="on">
+      <h1>Orçamentos</h1>
+      <p class="msg" id="login-msg" hidden></p>
+      <label>E-mail <input type="email" name="email" required autocomplete="username"></label>
+      <label>Senha <input type="password" name="senha" required minlength="6" autocomplete="current-password"></label>
+      <button type="submit" class="btn-pri">Entrar</button>
+      <div class="linha-botoes entre">
+        <button type="button" class="btn-link" id="btn-criar-conta">Criar conta</button>
+        <button type="button" class="btn-link" id="btn-esqueci">Esqueci a senha</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="topo">
+      <h1>Orçamentos</h1>
+      <div class="filtro" id="filtro">
+        <label>Mês <input type="month" id="filtro-mes"></label>
+        <button type="button" class="btn-sec" id="btn-todos">Todos</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- RESUMO -->
+      <section class="painel" id="painel-resumo" hidden>
+        <div class="cartao">
+          <h2>Animais</h2>
+          <div class="tabela-wrap"><table>
+            <thead><tr><th>Aba</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Estoque atual</th><th class="num">Valor entradas</th><th class="num">Valor saídas</th></tr></thead>
+            <tbody id="resumo-animais"></tbody>
+          </table></div>
+        </div>
+        <div class="cartao">
+          <h2>Finanças</h2>
+          <div class="tabela-wrap"><table>
+            <thead><tr><th>Aba</th><th class="num">Lançamentos</th><th class="num">Total</th></tr></thead>
+            <tbody id="resumo-gastos"></tbody>
+          </table></div>
+        </div>
+        <p class="nota">Entradas, saídas e valores consideram o período escolhido no topo. O estoque considera todo o histórico.</p>
+      </section>
+
+      <!-- ABA CRIADA PELO USUÁRIO (animais ou gastos) -->
+      <section class="painel" id="painel-aba" hidden>
+        <div class="aba-topo">
+          <div>
+            <h2 id="aba-titulo"></h2>
+            <span class="aba-tipo" id="aba-tipo"></span>
+          </div>
+          <button type="button" class="btn-sec" id="btn-opcoes-aba">Opções da aba</button>
+        </div>
+
+        <div class="resumo" id="resumo-aba"></div>
+
+        <form class="form" id="form-registro" autocomplete="off">
+          <h3 class="form-titulo" id="form-titulo">Novo lançamento</h3>
+          <label>Data <input type="date" name="data" required></label>
+          <label class="so-animais">Movimento
+            <select name="tipo">
+              <option value="entrada">Entrada</option>
+              <option value="saida">Saída</option>
+            </select>
+          </label>
+          <label class="so-animais">Quantidade <input type="number" name="quantidade" min="1" step="1" value="1" required></label>
+          <label><span id="lbl-valor">Valor (R$)</span> <input type="number" name="valor" min="0" step="0.01" placeholder="0,00"></label>
+          <label class="largo"><span id="lbl-descricao">Descrição</span> <input type="text" name="descricao" maxlength="200"></label>
+          <div class="acoes-form">
+            <button type="submit" class="btn-pri">Adicionar</button>
+            <button type="button" class="btn-sec cancelar" hidden>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="tabela-wrap">
+          <table>
+            <thead id="thead-aba"></thead>
+            <tbody id="tbody-aba"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES -->
+      <section class="painel" id="painel-config" hidden>
+        <div class="cartao">
+          <h2>Conta</h2>
+          <p>Conectado como <strong id="usuario-email"></strong>.</p>
+          <button type="button" class="btn-sec" id="btn-sair">Sair</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Abas no rodapé, estilo planilha: uma linha para cada grupo -->
+    <nav class="abas" aria-label="Abas">
+      <div class="linha-abas">
+        <span class="grupo grupo-animais">Animais</span>
+        <div class="rolagem">
+          <div class="abas-usuario" id="abas-animais"></div>
+          <button type="button" class="nova-aba" data-nova="animais" title="Nova aba de animais">+</button>
+        </div>
+        <button type="button" class="fixa" data-aba="resumo">Resumo</button>
+      </div>
+      <div class="linha-abas">
+        <span class="grupo grupo-financas">Finanças</span>
+        <div class="rolagem">
+          <div class="abas-usuario" id="abas-gastos"></div>
+          <button type="button" class="nova-aba" data-nova="gastos" title="Nova aba de finanças">+</button>
+        </div>
+        <button type="button" class="fixa engrenagem" data-aba="config" title="Configurações" aria-label="Configurações">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Criar / editar aba -->
+  <dialog id="dlg-aba">
+    <form id="form-aba" autocomplete="off">
+      <h2 id="dlg-aba-titulo">Nova aba</h2>
+      <label>Nome da aba <input type="text" name="nome" required maxlength="40" placeholder="ex.: Ovelha"></label>
+      <div class="linha-botoes" id="mover-aba">
+        <button type="button" class="btn-sec" data-mover="-1">Mover para a esquerda</button>
+        <button type="button" class="btn-sec" data-mover="1">Mover para a direita</button>
+      </div>
+      <div class="linha-botoes entre">
+        <button type="button" class="btn-perigo" id="btn-excluir-aba">Excluir aba</button>
+        <span class="espaco"></span>
+        <button type="button" class="btn-sec" id="btn-fechar-aba">Cancelar</button>
+        <button type="submit" class="btn-pri">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
