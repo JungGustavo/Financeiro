@@ -93,13 +93,10 @@ const cartao = (titulo, valor, classe = '') =>
   `<div class="card ${classe}"><span>${esc(titulo)}</span><strong>${valor}</strong></div>`;
 
 function totaisAnimais(id) {
-  const t = { ent: 0, sai: 0, estoque: 0, vEnt: 0, vSai: 0 };
-  for (const r of registrosDa(id)) {
-    const q = r.tipo === 'saida' ? -r.quantidade : r.quantidade;
-    t.estoque += q;
-    if (!noPeriodo(r)) continue;
-    if (r.tipo === 'saida') { t.sai += r.quantidade; t.vSai += r.valor || 0; }
-    else { t.ent += r.quantidade; t.vEnt += r.valor || 0; }
+  const t = { ent: 0, sai: 0, vEnt: 0, vSai: 0 };
+  for (const r of registrosDa(id).filter(noPeriodo)) {
+    if (r.tipo === 'saida') { t.sai += 1; t.vSai += r.valor || 0; }
+    else { t.ent += 1; t.vEnt += r.valor || 0; }
   }
   return t;
 }
@@ -118,10 +115,9 @@ function renderResumo() {
         const t = totaisAnimais(a.id);
         return `<tr><td><button type="button" class="link" data-aba="${esc(a.id)}">${esc(a.nome)}</button></td>
           <td class="num">${t.ent}</td><td class="num">${t.sai}</td>
-          <td class="num ${t.estoque < 0 ? 'neg' : ''}"><strong>${t.estoque}</strong></td>
           <td class="num">${brl(t.vEnt)}</td><td class="num">${brl(t.vSai)}</td></tr>`;
       }).join('')
-    : '<tr><td colspan="6" class="vazio">Nenhuma aba de animais.</td></tr>';
+    : '<tr><td colspan="5" class="vazio">Nenhuma aba de animais.</td></tr>';
 
   let totalGeral = 0;
   const linhas = gastos.map(a => {
@@ -148,20 +144,18 @@ function renderAba() {
   if (animais) {
     const t = totaisAnimais(aba.id);
     $('#resumo-aba').innerHTML =
-      cartao('Estoque atual', t.estoque, 'destaque' + (t.estoque < 0 ? ' neg' : '')) +
       cartao('Entradas no período', t.ent) +
       cartao('Saídas no período', t.sai) +
       cartao('Valor das entradas', brl(t.vEnt)) +
       cartao('Valor das saídas', brl(t.vSai));
-    $('#thead-aba').innerHTML = '<tr><th>Data</th><th>Movimento</th><th class="num">Qtd</th><th class="num">Valor</th><th>Observação</th><th></th></tr>';
+    $('#thead-aba').innerHTML = '<tr><th>Data</th><th>Movimento</th><th class="num">Valor</th><th>Observação</th><th></th></tr>';
     $('#tbody-aba').innerHTML = lista.length
       ? lista.map(r => `<tr>
           <td>${dataBR(r.data)}</td>
           <td><span class="tag ${r.tipo}">${r.tipo === 'saida' ? 'Saída' : 'Entrada'}</span></td>
-          <td class="num">${r.quantidade}</td>
           <td class="num">${r.valor ? brl(r.valor) : '—'}</td>
           <td>${esc(r.descricao)}</td>${acoes(r)}</tr>`).join('')
-      : '<tr><td colspan="6" class="vazio">Nenhuma movimentação neste período.</td></tr>';
+      : '<tr><td colspan="5" class="vazio">Nenhuma movimentação neste período.</td></tr>';
   } else {
     const t = totaisGastos(aba.id);
     $('#resumo-aba').innerHTML = cartao('Total do período', brl(t.total), 'destaque') + cartao('Lançamentos', t.qtd);
@@ -186,6 +180,10 @@ function render() {
 // ---------- formulário de lançamento ----------
 const form = $('#form-registro');
 
+// Mês atual no filtro: a data vem preenchida com hoje.
+// Outro mês (ou "Todos"): a data fica em branco e precisa ser preenchida.
+const dataPadrao = () => (ui.mes === hoje().slice(0, 7) ? hoje() : '');
+
 /** Ajusta o formulário ao tipo da aba atual e limpa os campos. */
 function prepararForm() {
   const aba = abaAtual();
@@ -194,15 +192,15 @@ function prepararForm() {
   form.reset();
   delete form.dataset.editando;
   form.dataset.preparado = '1';
-  form.elements.data.value = hoje();
+  form.elements.data.value = dataPadrao();
   $$('.so-animais', form).forEach(l => {
     l.hidden = !animais;
     $('input, select', l).disabled = !animais;
   });
   form.elements.valor.required = !animais;
-  $('#lbl-valor').textContent = animais ? 'Valor total (R$, opcional)' : 'Valor (R$)';
+  $('#lbl-valor').textContent = animais ? 'Valor (R$, opcional)' : 'Valor (R$)';
   $('#lbl-descricao').textContent = animais ? 'Observação' : 'Descrição';
-  form.elements.descricao.placeholder = animais ? 'ex.: compra, nascimento, venda, morte' : 'ex.: compras do mês';
+  form.elements.descricao.placeholder = animais ? '...' : 'ex.: compras do mês';
   $('#form-titulo').textContent = animais ? 'Nova movimentação' : 'Novo gasto';
   $('[type=submit]', form).textContent = 'Adicionar';
   $('.cancelar', form).hidden = true;
@@ -221,7 +219,6 @@ form.addEventListener('submit', e => {
   };
   if (aba.tipo === 'animais') {
     dados.tipo = fd.get('tipo') === 'saida' ? 'saida' : 'entrada';
-    dados.quantidade = Math.max(1, parseInt(fd.get('quantidade'), 10) || 1);
   } else {
     dados.tipo = 'gasto';
   }
@@ -241,7 +238,7 @@ $('#tbody-aba').addEventListener('click', e => {
     const r = state.registros.find(x => x.id === b.dataset.editar);
     if (!r) return;
     prepararForm();
-    for (const k of ['data', 'tipo', 'quantidade', 'valor', 'descricao']) {
+    for (const k of ['data', 'tipo', 'valor', 'descricao']) {
       if (form.elements[k] && !form.elements[k].disabled && r[k] !== undefined) {
         form.elements[k].value = k === 'valor' && !r.valor ? '' : r[k];
       }
@@ -329,11 +326,48 @@ $('#btn-excluir-aba').addEventListener('click', () => {
 });
 
 // ---------- filtro de mês ----------
-$('#filtro-mes').addEventListener('change', e => { ui.mes = e.target.value; render(); });
-$('#btn-todos').addEventListener('click', () => { ui.mes = ui.mes ? '' : hoje().slice(0, 7); render(); });
+function mudarMes(mes) {
+  ui.mes = mes;
+  // Ajusta a data do formulário ao novo mês (exceto durante uma edição).
+  if (!form.dataset.editando) form.elements.data.value = dataPadrao();
+  render();
+}
+$('#filtro-mes').addEventListener('change', e => mudarMes(e.target.value));
+$('#btn-todos').addEventListener('click', () => mudarMes(ui.mes ? '' : hoje().slice(0, 7)));
 $('#painel-resumo').addEventListener('click', e => {
   const b = e.target.closest('[data-aba]');
   if (b) trocarAba(b.dataset.aba);
+});
+
+// ---------- exportar PDF ----------
+async function gerarPdf(botao, fn) {
+  const texto = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = 'Gerando…';
+  try {
+    const Exportar = await import('./exportar.js');
+    await fn(Exportar);
+  } catch (err) {
+    console.error(err);
+    alert('Não foi possível gerar o PDF. Verifique a conexão com a internet e tente de novo.');
+  } finally {
+    botao.disabled = false;
+    botao.textContent = texto;
+  }
+}
+
+$('#btn-pdf-aba').addEventListener('click', e => {
+  const aba = abaAtual();
+  if (aba) gerarPdf(e.currentTarget, X => X.exportarAba(aba, state.registros, ui.mes));
+});
+
+$('#btn-pdf-mes').addEventListener('click', e => {
+  if (!ui.mes) return alert('Escolha um mês no topo da tela para exportar o relatório mensal.');
+  gerarPdf(e.currentTarget, X => X.exportarMes(state.abas, state.registros, ui.mes));
+});
+
+$('#btn-pdf-geral').addEventListener('click', e => {
+  gerarPdf(e.currentTarget, X => X.exportarGeral(state.abas, state.registros));
 });
 
 // ---------- login ----------

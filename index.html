@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2f6b3a">
-  <title>Orçamentos da Fazenda</title>
+  <title>Orçamentos</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232f6b3a'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif'>O</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -41,10 +41,17 @@
     <main>
       <!-- RESUMO -->
       <section class="painel" id="painel-resumo" hidden>
+        <div class="aba-topo">
+          <h2>Resumo</h2>
+          <div class="linha-botoes">
+            <button type="button" class="btn-sec" id="btn-pdf-mes">PDF do mês</button>
+            <button type="button" class="btn-sec" id="btn-pdf-geral">PDF geral</button>
+          </div>
+        </div>
         <div class="cartao">
           <h2>Animais</h2>
           <div class="tabela-wrap"><table>
-            <thead><tr><th>Aba</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Estoque atual</th><th class="num">Valor entradas</th><th class="num">Valor saídas</th></tr></thead>
+            <thead><tr><th>Aba</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Valor entradas</th><th class="num">Valor saídas</th></tr></thead>
             <tbody id="resumo-animais"></tbody>
           </table></div>
         </div>
@@ -55,7 +62,7 @@
             <tbody id="resumo-gastos"></tbody>
           </table></div>
         </div>
-        <p class="nota">Entradas, saídas e valores consideram o período escolhido no topo. O estoque considera todo o histórico.</p>
+        <p class="nota">Os números consideram o mês escolhido no topo. Entradas e saídas contam os lançamentos.</p>
       </section>
 
       <!-- ABA CRIADA PELO USUÁRIO (animais ou gastos) -->
@@ -65,7 +72,10 @@
             <h2 id="aba-titulo"></h2>
             <span class="aba-tipo" id="aba-tipo"></span>
           </div>
-          <button type="button" class="btn-sec" id="btn-opcoes-aba">Opções da aba</button>
+          <div class="linha-botoes">
+            <button type="button" class="btn-sec" id="btn-pdf-aba">Exportar PDF</button>
+            <button type="button" class="btn-sec" id="btn-opcoes-aba">Opções da aba</button>
+          </div>
         </div>
 
         <div class="resumo" id="resumo-aba"></div>
@@ -79,7 +89,6 @@
               <option value="saida">Saída</option>
             </select>
           </label>
-          <label class="so-animais">Quantidade <input type="number" name="quantidade" min="1" step="1" value="1" required></label>
           <label><span id="lbl-valor">Valor (R$)</span> <input type="number" name="valor" min="0" step="0.01" placeholder="0,00"></label>
           <label class="largo"><span id="lbl-descricao">Descrição</span> <input type="text" name="descricao" maxlength="200"></label>
           <div class="acoes-form">

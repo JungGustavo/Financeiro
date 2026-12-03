@@ -139,7 +139,7 @@ tbody tr:nth-child(even) { background: #faf9f6; }
 .espaco { flex: 1; }
 
 /* ---------- painéis ---------- */
-.aba-topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.aba-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1rem; }
 .aba-topo h2 { font-size: 1.35rem; }
 .aba-tipo { font-size: .85rem; color: var(--suave); }
 .form-titulo { margin: 0; font-size: 1rem; }
